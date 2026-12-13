@@ -915,6 +915,21 @@ fn read_signed_in_profile(exe: &std::path::Path, profile: &std::path::Path, canc
     result
 }
 
+/// Hides a video from YouTube recommendations using the feedback endpoint.
+/// Works only with browser sign-in session.
+pub fn hide_video_on_youtube(feedback_token: &str) -> Result<()> {
+    let r = web_call("feedback", json!({ "feedbackTokens": [feedback_token] }))?;
+    // YouTube returns { "feedbackResponses": [{ "feedbackToken": "...", "responseStatus": "FEEDBACK_RESPONSE_STATUS_OK" }] }
+    if let Some(responses) = r.get("feedbackResponses").and_then(Value::as_array) {
+        for resp in responses {
+            if resp.get("responseStatus").and_then(Value::as_str) != Some("FEEDBACK_RESPONSE_STATUS_OK") {
+                return Err(anyhow!("YouTube rejected the hide request"));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod sign_in_cookie_tests {
     use std::path::Path;
