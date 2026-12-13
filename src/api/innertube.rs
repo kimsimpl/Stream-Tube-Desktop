@@ -292,6 +292,20 @@ fn parse_video_renderer(r: &Value) -> Option<VideoItem> {
     let is_short = r
         .pointer("/navigationEndpoint/reelWatchEndpoint")
         .is_some();
+    
+    // Extract feedback token for "Not interested" / hide functionality
+    let feedback_token = r
+        .pointer("/menu/menuRenderer/topLevelButtons")
+        .and_then(Value::as_array)
+        .and_then(|buttons| {
+            buttons.iter().find_map(|btn| {
+                btn.pointer("/buttonRenderer/serviceEndpoint/feedbackEndpoint/feedbackToken")
+                    .or_else(|| btn.pointer("/buttonRenderer/serviceEndpoint/confirmDialogEndpoint/endpoint/confirmDialogEndpoint/onConfirm/feedbackEndpoint/feedbackToken"))
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+        });
+    
     Some(VideoItem {
         thumbnail: r.get("thumbnail").and_then(best_thumb).unwrap_or_else(|| default_thumb(&id)),
         compact_thumbnail: r.get("thumbnail").and_then(compact_thumb),
@@ -311,6 +325,7 @@ fn parse_video_renderer(r: &Value) -> Option<VideoItem> {
         is_upcoming,
         playlist_id: None,
         is_members_only: crate::api::json::is_members_only(r),
+        feedback_token,
     })
 }
 
