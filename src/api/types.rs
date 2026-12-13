@@ -26,7 +26,6 @@ pub struct VideoItem {
 
 #[serde(default)]
     pub is_members_only: bool,
-}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct ChannelItem {
