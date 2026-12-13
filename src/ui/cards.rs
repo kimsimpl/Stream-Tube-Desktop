@@ -354,6 +354,33 @@ fn is_watched_in_history(id: &str) -> bool {
     store::progress_map().contains_key(id)
 }
 
+/// A crossed-circle button beside a card's three-dots that hides the video, the
+/// same action as the menu's "Not interested". Shown while the pointer is over
+/// the card, like the menu button.
+fn hide_circle_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div> {
+    let p = pal(cx);
+    let v = v.clone();
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size_8()
+        .rounded_full()
+        .cursor_pointer()
+        .invisible()
+        .group_hover("card", |s| s.visible())
+        .hover(move |s| s.bg(p.hover))
+        .child(icon("ban").size_4().text_color(p.text))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            hide_video(&v, cx);
+        })
+}
+
+
 fn more_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div> {
     more_button_with(id, v, MenuExtra::default(), cx)
 }
