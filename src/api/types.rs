@@ -4,26 +4,27 @@ use serde::{Deserialize, Serialize};
 pub struct VideoItem {
     pub id: String,
     pub title: String,
+    pub thumbnail: String,
+    pub compact_thumbnail: Option<String>,
     pub channel_name: String,
     pub channel_id: Option<String>,
     pub channel_avatar: Option<String>,
-    pub thumbnail: String,
-    pub compact_thumbnail: Option<String>,
     pub duration_text: Option<String>,
     pub duration_secs: Option<u64>,
     pub views_text: Option<String>,
     pub published_text: Option<String>,
-    /// Approximate unix timestamp derived from published_text (or exact from RSS).
     pub published_ts: Option<i64>,
     pub description_snippet: Option<String>,
     pub is_live: bool,
     pub is_short: bool,
     pub is_upcoming: bool,
-    /// Set when the card stands for a show (podcast, series): the playlist of its
-    /// episodes, which is what opening the card should show.
+    pub is_members_only: bool,
     pub playlist_id: Option<String>,
-    /// Only channel members can watch it (youtube.com's green "Members only" label).
-    #[serde(default)]
+    /// YouTube feedback token for hiding videos (from menuRenderer)
+    pub feedback_token: Option<String>,
+}
+
+#[serde(default)]
     pub is_members_only: bool,
 }
 
