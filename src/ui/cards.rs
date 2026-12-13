@@ -354,6 +354,58 @@ fn is_watched_in_history(id: &str) -> bool {
     store::progress_map().contains_key(id)
 }
 
+/// A crossed-circle button beside a card's three-dots that hides the video.
+/// If the video has a YouTube feedback token, it hides on YouTube (syncs across devices).
+/// Otherwise falls back to local hide.
+fn hide_circle_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div> {
+    let p = pal(cx);
+    let v = v.clone();
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size_8()
+        .rounded_full()
+        .cursor_pointer()
+        .invisible()
+        .group_hover("card", |s| s.visible())
+        .hover(move |s| s.bg(p.hover))
+        .child(icon("ban").size_4().text_color(p.text))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            // Try YouTube hide first if we have a feedback token and browser session
+            if let Some(token) = &v.feedback_token {
+                if crate::api::web::connected() {
+                    let token = token.clone();
+                    let v = v.clone();
+                    cx.spawn(async move |cx| {
+                        let result = blocking(move || crate::api::web::hide_video_on_youtube(&token)).await;
+                        let _ = cx.update(|cx| match result {
+                            Ok(()) => {
+                                // Also hide locally so it disappears immediately
+                                hide_video(&v, cx);
+                                toast(cx, t("Video hidden from YouTube"));
+                            }
+                            Err(e) => {
+                                // Fallback to local hide
+                                hide_video(&v, cx);
+                                toast(cx, t("Video hidden locally"));
+                            }
+                        });
+                    })
+                    .detach();
+                    return;
+                }
+            }
+            // Fallback: local hide only
+            hide_video(&v, cx);
+        })
+}
+
+
 fn more_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div> {
     more_button_with(id, v, MenuExtra::default(), cx)
 }
@@ -589,6 +641,7 @@ pub fn video_card(v: &VideoItem, width: Pixels, show_channel: bool, cx: &mut App
                         .child(div().text_sm().text_color(p.text2).truncate().child(meta))
                         .children(members_only_label(v, p)),
                 )
+                .child(hide_circle_button(SharedString::from(format!("vhc-{}", v.id)), v, cx))
                 .child(more_button(SharedString::from(format!("vm-{}", v.id)), v, cx)),
         )
         .into_any_element()
@@ -636,6 +689,7 @@ pub fn shorts_card(v: &VideoItem, width: Pixels, cx: &mut App) -> AnyElement {
                         .child(video_title(SharedString::from(format!("sct-{}", v.id)), title).text_sm().font_weight(FontWeight::SEMIBOLD).text_color(p.text))
                         .when_some(v.views_text.clone(), |d, vt| d.child(div().text_xs().text_color(p.text2).child(vt))),
                 )
+                .child(hide_circle_button(SharedString::from(format!("shc-{}", v.id)), v, cx))
                 .child(more_button(SharedString::from(format!("sm-{}", v.id)), v, cx)),
         )
         .into_any_element()
@@ -680,6 +734,7 @@ pub fn video_row(v: &VideoItem, thumb_w: Pixels, cx: &mut App) -> AnyElement {
                         .flex()
                         .gap_2()
                         .child(video_title(SharedString::from(format!("vrt-{}", v.id)), title).flex_1().text_lg().text_color(p.text))
+                        .child(hide_circle_button(SharedString::from(format!("vrhc-{}", v.id)), v, cx))
                         .child(more_button(SharedString::from(format!("vrm-{}", v.id)), v, cx)),
                 )
                 .child(div().text_xs().text_color(p.text2).child(meta))
