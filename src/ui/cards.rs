@@ -636,6 +636,7 @@ pub fn shorts_card(v: &VideoItem, width: Pixels, cx: &mut App) -> AnyElement {
                         .child(video_title(SharedString::from(format!("sct-{}", v.id)), title).text_sm().font_weight(FontWeight::SEMIBOLD).text_color(p.text))
                         .when_some(v.views_text.clone(), |d, vt| d.child(div().text_xs().text_color(p.text2).child(vt))),
                 )
+                .child(hide_circle_button(SharedString::from(format!("shc-{}", v.id)), v, cx))
                 .child(more_button(SharedString::from(format!("sm-{}", v.id)), v, cx)),
         )
         .into_any_element()
@@ -680,6 +681,7 @@ pub fn video_row(v: &VideoItem, thumb_w: Pixels, cx: &mut App) -> AnyElement {
                         .flex()
                         .gap_2()
                         .child(video_title(SharedString::from(format!("vrt-{}", v.id)), title).flex_1().text_lg().text_color(p.text))
+                        .child(hide_circle_button(SharedString::from(format!("vrhc-{}", v.id)), v, cx))
                         .child(more_button(SharedString::from(format!("vrm-{}", v.id)), v, cx)),
                 )
                 .child(div().text_xs().text_color(p.text2).child(meta))
