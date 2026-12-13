@@ -589,6 +589,7 @@ pub fn video_card(v: &VideoItem, width: Pixels, show_channel: bool, cx: &mut App
                         .child(div().text_sm().text_color(p.text2).truncate().child(meta))
                         .children(members_only_label(v, p)),
                 )
+                .child(hide_circle_button(SharedString::from(format!("vhc-{}", v.id)), v, cx))
                 .child(more_button(SharedString::from(format!("vm-{}", v.id)), v, cx)),
         )
         .into_any_element()
