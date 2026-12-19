@@ -294,17 +294,7 @@ fn parse_video_renderer(r: &Value) -> Option<VideoItem> {
         .is_some();
     
     // Extract feedback token for "Not interested" / hide functionality
-    let feedback_token = r
-        .pointer("/menu/menuRenderer/topLevelButtons")
-        .and_then(Value::as_array)
-        .and_then(|buttons| {
-            buttons.iter().find_map(|btn| {
-                btn.pointer("/buttonRenderer/serviceEndpoint/feedbackEndpoint/feedbackToken")
-                    .or_else(|| btn.pointer("/buttonRenderer/serviceEndpoint/confirmDialogEndpoint/endpoint/confirmDialogEndpoint/onConfirm/feedbackEndpoint/feedbackToken"))
-                    .and_then(Value::as_str)
-                    .map(str::to_string)
-            })
-        });
+    let feedback_token = feedback_token(r);
     
     Some(VideoItem {
         thumbnail: r.get("thumbnail").and_then(best_thumb).unwrap_or_else(|| default_thumb(&id)),
