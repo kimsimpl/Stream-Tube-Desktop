@@ -25,15 +25,9 @@ pub struct VideoItem {
     /// Only channel members can watch it (youtube.com's green "Members only" label).
     #[serde(default)]
     pub is_members_only: bool,
-<<<<<<< HEAD
-    /// YouTube's feedback token for "Not interested" / hide, kept so hiding syncs
-    /// to the account across devices. Absent for items built without the menu.
-    #[serde(default)]
-=======
     /// youtube.com's "Not interested" feedback token from this item's menu. It
     /// is tied to the session that fetched the page, so it is never saved.
     #[serde(skip)]
->>>>>>> 0d2435f680fdab078aab4e2c4e7e40e348a2b82d
     pub feedback_token: Option<String>,
 }
 
