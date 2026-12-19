@@ -298,9 +298,6 @@ fn parse_video_renderer(r: &Value) -> Option<VideoItem> {
         .pointer("/navigationEndpoint/reelWatchEndpoint")
         .is_some();
     
-    // Extract feedback token for "Not interested" / hide functionality
-    let feedback_token = feedback_token(r);
-    
     Some(VideoItem {
         thumbnail: r.get("thumbnail").and_then(best_thumb).unwrap_or_else(|| default_thumb(&id)),
         compact_thumbnail: r.get("thumbnail").and_then(compact_thumb),
@@ -320,11 +317,8 @@ fn parse_video_renderer(r: &Value) -> Option<VideoItem> {
         is_upcoming,
         playlist_id: None,
         is_members_only: crate::api::json::is_members_only(r),
-<<<<<<< HEAD
-        feedback_token,
-=======
+        // walk_items fills this from the renderer's menu (json::feedback_token)
         feedback_token: None,
->>>>>>> 0d2435f680fdab078aab4e2c4e7e40e348a2b82d
     })
 }
 
