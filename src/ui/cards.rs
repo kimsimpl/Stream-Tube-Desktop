@@ -433,21 +433,43 @@ fn hide_circle_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
-            // Try YouTube hide first if we have a feedback token and browser session
-            if let Some(token) = &v.feedback_token {
+            // Send the real YouTube "not interested" / dismiss feedback when possible.
+            // Order of preference:
+            //   1. Account session (OAuth TV or browser via history::Account) — works for both sign-ins.
+            //   2. Browser web session directly (web::hide_video_on_youtube) — fallback when
+            //      history::Account is not current but the CDP browser is connected.
+            //   3. Local-only hide — last resort when no token or no session at all.
+            if let Some(token) = v.feedback_token.clone() {
+                // Path 1: history::Account covers both Web and Tv sessions uniformly.
+                if let Some(account) = crate::api::history::Account::current() {
+                    let v = v.clone();
+                    cx.spawn(async move |cx| {
+                        let result = blocking(move || account.feedback(&token)).await;
+                        let _ = cx.update(|cx| match result {
+                            Ok(()) => {
+                                hide_video(&v, cx);
+                                toast(cx, t("Video hidden from YouTube"));
+                            }
+                            Err(_) => {
+                                hide_video(&v, cx);
+                                toast(cx, t("Video hidden locally"));
+                            }
+                        });
+                    })
+                    .detach();
+                    return;
+                }
+                // Path 2: raw browser session (CDP) without an active history::Account.
                 if crate::api::web::connected() {
-                    let token = token.clone();
                     let v = v.clone();
                     cx.spawn(async move |cx| {
                         let result = blocking(move || crate::api::web::hide_video_on_youtube(&token)).await;
                         let _ = cx.update(|cx| match result {
                             Ok(()) => {
-                                // Also hide locally so it disappears immediately
                                 hide_video(&v, cx);
                                 toast(cx, t("Video hidden from YouTube"));
                             }
-                            Err(e) => {
-                                // Fallback to local hide
+                            Err(_) => {
                                 hide_video(&v, cx);
                                 toast(cx, t("Video hidden locally"));
                             }
@@ -457,7 +479,7 @@ fn hide_circle_button(id: SharedString, v: &VideoItem, cx: &App) -> Stateful<Div
                     return;
                 }
             }
-            // Fallback: local hide only
+            // Path 3: no token, or no usable session — local hide only.
             hide_video(&v, cx);
         })
 }
